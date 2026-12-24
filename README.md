@@ -95,9 +95,7 @@ Flash's documented 1M-token context window; Claude Code strips it from the
 model ID sent through CCR. `ANTHROPIC_AUTH_TOKEN` defaults to the non-secret
 placeholder `test`, matching the current CCR client
 configuration; network access is controlled by Tailscale and the host-side IP
-allowlist. The script also starts Claude Code in Manual permission mode and
-disables Auto mode, so tool actions use normal approval prompts and do not call
-Auto mode's classifier.
+allowlist.
 
 To use another CCR endpoint or model, set environment variables before running
 the client script:

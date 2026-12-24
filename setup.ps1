@@ -104,32 +104,6 @@ foreach ($key in $envValues.Keys) {
     }
 }
 
-$permissionsProperty = $settings.PSObject.Properties['permissions']
-if ($null -eq $permissionsProperty) {
-    $settings | Add-Member -MemberType NoteProperty -Name permissions -Value ([pscustomobject]@{})
-    $permissions = $settings.permissions
-}
-else {
-    $permissions = $permissionsProperty.Value
-}
-if ($null -eq $permissions -or $permissions -is [Array] -or $permissions -is [string]) {
-    throw 'The existing "permissions" setting must be an object.'
-}
-$defaultModeProperty = $permissions.PSObject.Properties['defaultMode']
-if ($null -eq $defaultModeProperty) {
-    $permissions | Add-Member -MemberType NoteProperty -Name defaultMode -Value 'default'
-}
-else {
-    $permissions.defaultMode = 'default'
-}
-$disableAutoModeProperty = $permissions.PSObject.Properties['disableAutoMode']
-if ($null -eq $disableAutoModeProperty) {
-    $permissions | Add-Member -MemberType NoteProperty -Name disableAutoMode -Value 'disable'
-}
-else {
-    $permissions.disableAutoMode = 'disable'
-}
-
 $modelProperty = $settings.PSObject.Properties['model']
 if ($null -eq $modelProperty) {
     $settings | Add-Member -MemberType NoteProperty -Name model -Value $model

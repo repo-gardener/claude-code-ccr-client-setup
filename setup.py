@@ -138,11 +138,6 @@ def main() -> None:
             "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
         }
     )
-    permissions = settings.setdefault("permissions", {})
-    if not isinstance(permissions, dict):
-        fail('The existing "permissions" setting must be an object.')
-    permissions["defaultMode"] = "default"
-    permissions["disableAutoMode"] = "disable"
     settings["model"] = model
 
     fd, temp_name = tempfile.mkstemp(prefix=".settings.json.", dir=settings_path.parent)
