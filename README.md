@@ -88,10 +88,12 @@ chmod +x setup.sh
 ```
 
 The client script uses the tailnet address above, first checks that `/v1/models` is
-reachable, sets the default model to `glm-5.3-flash`, merges the CCR settings,
+reachable, sets the default model to `glm-5.3-flash[1m]`, merges the CCR settings,
 and backs up an existing settings file before changing it. It does not prompt
-for a provider API key. `ANTHROPIC_AUTH_TOKEN`
-defaults to the non-secret placeholder `test`, matching the current CCR client
+for a provider API key. The `[1m]` suffix tells Claude Code to use GLM 5.3
+Flash's documented 1M-token context window; Claude Code strips it from the
+model ID sent through CCR. `ANTHROPIC_AUTH_TOKEN` defaults to the non-secret
+placeholder `test`, matching the current CCR client
 configuration; network access is controlled by Tailscale and the host-side IP
 allowlist.
 

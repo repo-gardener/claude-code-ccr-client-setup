@@ -32,7 +32,7 @@ catch {
 }
 
 $model = $env:CCR_MODEL
-if (-not $model) { $model = 'glm-5.3-flash' }
+if (-not $model) { $model = 'glm-5.3-flash[1m]' }
 
 $settingsPath = $env:CLAUDE_SETTINGS_PATH
 if (-not $settingsPath) {
@@ -88,7 +88,7 @@ $envValues = [ordered]@{
     ANTHROPIC_DEFAULT_HAIKU_MODEL = $(if ($env:CCR_HAIKU_MODEL) { $env:CCR_HAIKU_MODEL } else { 'glm-4.7' })
     ANTHROPIC_DEFAULT_HAIKU_MODEL_NAME = 'GLM 4.7'
     ANTHROPIC_DEFAULT_HAIKU_MODEL_DESCRIPTION = 'GLM 4.7 via Claude Code Router'
-    ANTHROPIC_CUSTOM_MODEL_OPTION = $(if ($env:CCR_FAST_MODEL) { $env:CCR_FAST_MODEL } else { 'glm-5.3-flash' })
+    ANTHROPIC_CUSTOM_MODEL_OPTION = $(if ($env:CCR_FAST_MODEL) { $env:CCR_FAST_MODEL } else { 'glm-5.3-flash[1m]' })
     ANTHROPIC_CUSTOM_MODEL_OPTION_NAME = 'GLM 5.3 Flash'
     ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION = 'GLM 5.3 Flash via Claude Code Router'
     CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY = '1'
