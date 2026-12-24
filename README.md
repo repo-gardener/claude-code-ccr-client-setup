@@ -23,7 +23,7 @@ provider API credentials to a client.
 ### Client device
 
 - Claude Code is already installed.
-- Tailscale is connected and has access to the CCR host on TCP port 3458.
+- Tailscale is connected and has access to the CCR host on TCP port 3457.
 - Windows: PowerShell 5.1 or later.
 - macOS/Linux: Python 3.
 
@@ -43,12 +43,12 @@ Or add the address directly:
 ```
 
 The script checks that CCR is responding, binds the gateway to the host's
-Tailscale IPv4 address on port 3458, adds the supplied client address to the
+Tailscale IPv4 address on port 3457, adds the supplied client address to the
 application allowlist, and starts a separate systemd user service. It does not
 restart or edit CCR. The endpoint URL is:
 
 ```text
-http://dylanspc.taildb8ec1.ts.net:3458
+http://100.68.181.39:3457
 ```
 
 The host-side gateway only forwards `GET /v1/models`, `POST /v1/messages`, and
@@ -64,7 +64,7 @@ To revoke an address from the gateway:
 Also remove or revoke the corresponding Tailscale share or access-policy grant.
 The host script configures the gateway allowlist; the Tailscale owner still
 needs to share the CCR host with the recipient or grant the intended member
-access to TCP port 3458. Tailscale shares expose only the shared machine, and
+access to TCP port 3457. Tailscale shares expose only the shared machine, and
 custom access policies must allow the desired connection. See the [Tailscale
 sharing guide](https://tailscale.com/docs/features/sharing) and [access control
 guide](https://tailscale.com/docs/features/access-control/grants).

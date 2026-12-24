@@ -8,7 +8,7 @@ if (!configPath) throw new Error("CCR_GATEWAY_CONFIG is required");
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 const allowedClients = new Set(config.allowed_client_ips || []);
 const bindIp = config.bind_ip;
-const port = Number(config.port || 3458);
+const port = Number(config.port || 3457);
 const upstreamHost = config.upstream_host || "127.0.0.1";
 const upstreamPort = Number(config.upstream_port || 3456);
 

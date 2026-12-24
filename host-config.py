@@ -51,7 +51,7 @@ def main():
     config.update(
         {
             "bind_ip": str(host_ip),
-            "port": 3458,
+            "port": 3457,
             "upstream_host": "127.0.0.1",
             "upstream_port": 3456,
             "allowed_client_ips": sorted(allowed),

@@ -83,6 +83,6 @@ else
   systemctl --user enable --now ccr-client-inference-gateway.service
 fi
 
-printf '\nEndpoint: http://dylanspc.taildb8ec1.ts.net:3458\n'
-printf 'Share or authorize access to this CCR host for the same client, limited to TCP 3458.\n'
+printf '\nEndpoint: http://%s:3457\n' "$HOST_IP"
+printf 'Share or authorize access to this CCR host for the same client, limited to TCP 3457.\n'
 printf 'The gateway accepts only /v1/models and Claude Messages API routes from the allowlisted IP.\n'

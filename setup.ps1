@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 $baseUrl = $env:CCR_BASE_URL
 if (-not $baseUrl) {
-    $baseUrl = 'http://dylanspc.taildb8ec1.ts.net:3458'
+    $baseUrl = 'http://100.68.181.39:3457'
 }
 $baseUrl = $baseUrl.Trim().TrimEnd('/')
 
