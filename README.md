@@ -1,33 +1,83 @@
-# Claude Code CCR Client Setup
+# Claude Code CCR Tailnet Setup
 
-Configure an existing Claude Code installation to send requests to an existing
-Claude Code Router (CCR) endpoint on Windows, macOS, or Linux.
+Set up a narrow inference endpoint for an existing Claude Code Router (CCR),
+then point Claude Code clients on Windows, macOS, or Linux at it.
 
-The setup merges CCR settings into Claude Code's existing `settings.json` and
-keeps unrelated settings. It makes a timestamped backup before changing an
-existing file. It does not install or update Claude Code, create a CCR server,
-or copy provider API credentials to the client.
+The host-side gateway runs on the machine that already runs CCR. It listens on
+that host's Tailscale IPv4 address and accepts connections only from the client
+Tailscale IPv4 address you add. It forwards only Claude inference routes to the
+local CCR. The cross-platform client scripts use the configured tailnet URL by
+default and merge settings into Claude Code's existing `settings.json`.
+
+This does not install or update Claude Code, change CCR routing, or copy
+provider API credentials to a client.
 
 ## Requirements
 
+### CCR host
+
+- Linux or WSL with a running systemd user manager.
+- A working CCR listener at `127.0.0.1:3456`.
+- Tailscale, Node.js, Python 3, and `curl`.
+
+### Client device
+
 - Claude Code is already installed.
-- You can reach the CCR endpoint from this device, for example through Tailscale
-  or a private LAN.
-- You have a CCR **client token**. This is separate from the provider API keys
-  configured on the CCR server.
-- macOS/Linux: Python 3.
+- Tailscale is connected and has access to the CCR host on TCP port 3458.
 - Windows: PowerShell 5.1 or later.
+- macOS/Linux: Python 3.
 
-Keep the CCR endpoint private. Do not expose it to the public internet unless a
-separate, appropriately secured gateway protects it.
+## Owner setup on the CCR host
 
-## Download and run
-
-Clone the repository:
+Download or clone this repository on the CCR host. Run `setup-host.sh` there and
+enter the remote client's Tailscale IPv4 address when prompted:
 
 ```sh
-git clone https://github.com/repo-gardener/claude-code-ccr-client-setup.git
-cd claude-code-ccr-client-setup
+./setup-host.sh
+```
+
+Or add the address directly:
+
+```sh
+./setup-host.sh add 100.80.12.34
+```
+
+The script checks that CCR is responding, binds the gateway to the host's
+Tailscale IPv4 address on port 3458, adds the supplied client address to the
+application allowlist, and starts a separate systemd user service. It does not
+restart or edit CCR. The endpoint URL is:
+
+```text
+http://dylanspc.taildb8ec1.ts.net:3458
+```
+
+The host-side gateway only forwards `GET /v1/models`, `POST /v1/messages`, and
+`POST /v1/messages/count_tokens`. It does not expose CCR's management routes.
+The client IP allowlist is stored with user-only file permissions.
+
+To revoke an address from the gateway:
+
+```sh
+./setup-host.sh remove 100.80.12.34
+```
+
+Also remove or revoke the corresponding Tailscale share or access-policy grant.
+The host script configures the gateway allowlist; the Tailscale owner still
+needs to share the CCR host with the recipient or grant the intended member
+access to TCP port 3458. Tailscale shares expose only the shared machine, and
+custom access policies must allow the desired connection. See the [Tailscale
+sharing guide](https://tailscale.com/docs/features/sharing) and [access control
+guide](https://tailscale.com/docs/features/access-control/grants).
+
+## Client setup
+
+Download the repo on the client's Windows, macOS, or Linux device.
+
+On Windows, run in PowerShell:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\setup.ps1
 ```
 
 On macOS or Linux:
@@ -37,63 +87,41 @@ chmod +x setup.sh
 ./setup.sh
 ```
 
-On Windows, open PowerShell in the downloaded directory and run:
+The client script uses the tailnet address above, first checks that `/v1/models` is
+reachable, sets the default model to `glm-5.3-flash`, merges the CCR settings,
+and backs up an existing settings file before changing it. It does not prompt
+for a provider API key. `ANTHROPIC_AUTH_TOKEN`
+defaults to the non-secret placeholder `test`, matching the current CCR client
+configuration; network access is controlled by Tailscale and the host-side IP
+allowlist.
 
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\setup.ps1
+To use another CCR endpoint or model, set environment variables before running
+the client script:
+
+```text
+CCR_BASE_URL
+CCR_MODEL
+CCR_SONNET_MODEL
+CCR_OPUS_MODEL
+CCR_FABLE_MODEL
+CCR_HAIKU_MODEL
+CCR_FAST_MODEL
+CCR_CLIENT_TOKEN
+CLAUDE_SETTINGS_PATH
 ```
 
-The scripts ask for the CCR base URL, a client token, and the default model. The
-token prompt is hidden. The token is stored in the user's Claude Code settings
-because Claude Code sends it with client requests; provider credentials remain
-on the CCR server.
+All unrelated settings remain intact. The existing config is backed up beside
+`settings.json` with a `.backup-<timestamp>` suffix. Restore that file to undo
+the client configuration.
 
-## Non-interactive setup
+## Security model
 
-Set `CCR_BASE_URL`, `CCR_CLIENT_TOKEN`, and optionally `CCR_MODEL` before
-running the platform script. Model tier defaults can also be set with
-`CCR_SONNET_MODEL`, `CCR_OPUS_MODEL`, `CCR_FABLE_MODEL`, `CCR_HAIKU_MODEL`, and
-`CCR_FAST_MODEL`.
+- Tailscale encrypts traffic between authorized devices.
+- The gateway binds only to the CCR host's Tailscale address.
+- The gateway checks the connecting client's Tailscale IPv4 address.
+- Only the three inference/model-discovery routes listed above are forwarded.
+- Provider API credentials stay in the CCR server's configuration.
+- The example `test` value is a Claude client compatibility token, not a
+  provider credential or a substitute for Tailscale access control.
 
-macOS/Linux example:
-
-```sh
-CCR_BASE_URL='https://ccr.example.ts.net' \
-CCR_CLIENT_TOKEN='your-revocable-client-token' \
-CCR_MODEL='glm-5.3-flash' \
-./setup.sh
-```
-
-PowerShell example:
-
-```powershell
-$env:CCR_BASE_URL = 'https://ccr.example.ts.net'
-$env:CCR_CLIENT_TOKEN = 'your-revocable-client-token'
-$env:CCR_MODEL = 'glm-5.3-flash'
-.\setup.ps1
-Remove-Item Env:CCR_CLIENT_TOKEN
-```
-
-The default settings match a CCR configured with GLM routes. Change the model
-environment variables when your CCR uses different model IDs. The scripts also
-accept `CLAUDE_SETTINGS_PATH` to target a non-default Claude Code settings file.
-
-## What changes
-
-The scripts update these Claude Code settings:
-
-- CCR base URL and client token
-- Default Sonnet, Opus, Haiku, Fable, and fast model IDs
-- Default selected model
-- Gateway model discovery
-
-All other top-level and environment settings are preserved. The original file
-is backed up next to `settings.json` with a `.backup-<timestamp>` suffix. To
-undo the change, restore the backup while Claude Code is closed.
-
-## Verify
-
-Check the saved settings and confirm the endpoint is reachable. Then start a
-short Claude Code session and select the configured CCR model. The setup script
-does not launch Claude Code or change its installed version.
+Do not expose the gateway port to the public internet.

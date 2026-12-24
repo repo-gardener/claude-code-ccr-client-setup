@@ -1,23 +1,8 @@
 $ErrorActionPreference = 'Stop'
 
-function Read-ClientToken {
-    if ($env:CCR_CLIENT_TOKEN) {
-        return $env:CCR_CLIENT_TOKEN.Trim()
-    }
-
-    $secure = Read-Host 'CCR client token (input hidden)' -AsSecureString
-    $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try {
-        return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer).Trim()
-    }
-    finally {
-        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
-    }
-}
-
 $baseUrl = $env:CCR_BASE_URL
 if (-not $baseUrl) {
-    $baseUrl = (Read-Host 'CCR base URL').Trim()
+    $baseUrl = 'http://dylanspc.taildb8ec1.ts.net:3458'
 }
 $baseUrl = $baseUrl.Trim().TrimEnd('/')
 
@@ -28,16 +13,26 @@ if (-not [Uri]::TryCreate($baseUrl, [UriKind]::Absolute, [ref]$uri) -or
     throw 'CCR URL must be an absolute http(s) URL without credentials, query, or fragment.'
 }
 
-$token = Read-ClientToken
+$token = $env:CCR_CLIENT_TOKEN
+if (-not $token) { $token = 'test' }
+$token = $token.Trim()
 if (-not $token) {
     throw 'CCR client token cannot be empty.'
 }
 
-$model = $env:CCR_MODEL
-if (-not $model) {
-    $model = Read-Host 'Default Claude model [glm-5.3-flash]'
-    if (-not $model) { $model = 'glm-5.3-flash' }
+try {
+    $modelResponse = Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/v1/models" -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 5
+    $modelPayload = $modelResponse.Content | ConvertFrom-Json
+    if ($modelResponse.StatusCode -ne 200 -or $null -eq $modelPayload.data) {
+        throw 'unexpected model list response'
+    }
 }
+catch {
+    throw 'CCR endpoint is not reachable. Confirm Tailscale access and run setup-host.sh on the CCR host first.'
+}
+
+$model = $env:CCR_MODEL
+if (-not $model) { $model = 'glm-5.3-flash' }
 
 $settingsPath = $env:CLAUDE_SETTINGS_PATH
 if (-not $settingsPath) {
@@ -127,4 +122,4 @@ Write-Host "Updated Claude Code settings: $settingsPath"
 if ($backupPath) { Write-Host "Backup saved: $backupPath" }
 Write-Host "CCR endpoint: $baseUrl"
 Write-Host "Default model: $model"
-Write-Host 'Provider credentials were not requested or copied.'
+Write-Host 'No provider credentials were requested or copied.'

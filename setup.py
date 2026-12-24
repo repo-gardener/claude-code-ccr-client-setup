@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import getpass
 import json
 import os
 import sys
@@ -11,6 +10,8 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
 
@@ -21,22 +22,14 @@ MODEL_DEFAULTS = {
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": ("CCR_HAIKU_MODEL", "glm-4.7"),
     "ANTHROPIC_CUSTOM_MODEL_OPTION": ("CCR_FAST_MODEL", "glm-5.3-flash"),
 }
+DEFAULT_CCR_BASE_URL = "http://dylanspc.taildb8ec1.ts.net:3458"
+DEFAULT_CLIENT_TOKEN = "test"
+DEFAULT_MODEL = "glm-5.3-flash"
 
 
 def fail(message: str) -> "NoReturn":
     print(f"Error: {message}", file=sys.stderr)
     raise SystemExit(1)
-
-
-def prompt_value(name: str, prompt: str, default: str | None = None) -> str:
-    value = os.environ.get(name, "").strip()
-    if value:
-        return value
-    if not sys.stdin.isatty():
-        fail(f"Set {name} when running without an interactive terminal.")
-    suffix = f" [{default}]" if default else ""
-    value = input(f"{prompt}{suffix}: ").strip()
-    return value or (default or "")
 
 
 def validate_base_url(value: str) -> str:
@@ -75,17 +68,34 @@ def make_backup(path: Path) -> Path | None:
     return candidate
 
 
+def verify_endpoint(base_url: str, token: str) -> None:
+    request = Request(
+        f"{base_url}/v1/models",
+        headers={"Authorization": f"Bearer {token}"},
+        method="GET",
+    )
+    try:
+        with urlopen(request, timeout=5) as response:
+            if response.status != 200:
+                fail(f"CCR model endpoint returned HTTP {response.status}.")
+            payload = json.loads(response.read())
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                fail("CCR model endpoint returned an unexpected response.")
+    except (OSError, URLError, json.JSONDecodeError) as exc:
+        fail(
+            "CCR endpoint is not reachable. Confirm Tailscale access and run "
+            f"setup-host.sh on the CCR host first. ({exc})"
+        )
+
+
 def main() -> None:
-    base_url = validate_base_url(prompt_value("CCR_BASE_URL", "CCR base URL"))
-    token = os.environ.get("CCR_CLIENT_TOKEN", "").strip()
-    if not token:
-        if not sys.stdin.isatty():
-            fail("Set CCR_CLIENT_TOKEN when running without an interactive terminal.")
-        token = getpass.getpass("CCR client token (input hidden): ").strip()
+    base_url = validate_base_url(os.environ.get("CCR_BASE_URL", DEFAULT_CCR_BASE_URL).strip())
+    token = os.environ.get("CCR_CLIENT_TOKEN", DEFAULT_CLIENT_TOKEN).strip()
     if not token:
         fail("CCR client token cannot be empty.")
+    verify_endpoint(base_url, token)
 
-    model = prompt_value("CCR_MODEL", "Default Claude model", "glm-5.3-flash")
+    model = os.environ.get("CCR_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
     model_settings = {
         key: os.environ.get(env_name, default).strip() or default
         for key, (env_name, default) in MODEL_DEFAULTS.items()
@@ -150,7 +160,7 @@ def main() -> None:
         print(f"Backup saved: {backup}")
     print(f"CCR endpoint: {base_url}")
     print(f"Default model: {model}")
-    print("Provider credentials were not requested or copied.")
+    print("No provider credentials were requested or copied.")
 
 
 if __name__ == "__main__":
